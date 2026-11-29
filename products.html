@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FM Products</title>
+<style>
+:root{color-scheme:light dark;--bg:#f5f6f8;--card:#fff;--ink:#16181d;--mute:#6b7280;--line:#e3e6eb;--acc:#1f6feb}
+@media(prefers-color-scheme:dark){:root{--bg:#14161a;--card:#1d2026;--ink:#eceef2;--mute:#9aa1ad;--line:#2b2f37;--acc:#5b9dff}}
+*{box-sizing:border-box}body{margin:0;font:15px system-ui,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+.wrap{max-width:900px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+h1{font-size:20px;margin:0 0 4px}.mute{color:var(--mute);font-size:13px}
+input,button{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+input{width:100%}button{cursor:pointer}button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.tab.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:12px;color:var(--mute);cursor:pointer;user-select:none}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.low{color:#d1242f;font-weight:600}.err{color:#d1242f;margin-top:8px}.hide{display:none}
+</style></head><body><div class="wrap">
+<div id="login" class="card" style="max-width:380px;margin:12vh auto 0">
+<h1>FM Products</h1><div class="mute">Sign in to view stock</div>
+<div class="row"><input id="u" placeholder="Username" autocomplete="username" autocapitalize="none"></div>
+<div class="row"><input id="p" type="password" placeholder="Password" autocomplete="current-password"></div>
+<div class="row"><button id="go" class="pri" style="width:100%">Sign in</button></div>
+<div id="lerr" class="err"></div></div>
+<div id="app" class="hide">
+<div class="row" style="justify-content:space-between"><div><h1>Products</h1><div class="mute" id="who"></div></div><button id="out">Sign out</button></div>
+<div class="row" id="tabs"></div>
+<div class="row"><input id="q" placeholder="Search product or SKU"></div>
+<div class="card" style="padding:8px 12px;overflow:auto"><table><thead><tr>
+<th data-k="name">Product</th><th data-k="sku">SKU</th><th class="n" data-k="units">Units</th><th class="n" data-k="unitCost">Cost</th><th class="n" data-k="value">Value</th>
+</tr></thead><tbody id="rows"></tbody><tfoot><tr><td colspan="2"><b id="cnt"></b></td><td></td><td></td><td class="n"><b id="tot"></b></td></tr></tfoot></table></div>
+<div id="err" class="err"></div>
+<div class="mute" style="margin-top:8px">View only. Updated each time you open or refresh.</div>
+</div></div>
+<script>
+(function(){
+var URL_='https://qmagbcfpmqjyzofgtwzg.supabase.co',KEY='sb_publishable_q6btiMHm1WKo8uQwBvi39Q_HtnELjXu';
+var tok=null,refresh=null,data=null,store='ALL',sortK='name',sortD=1;
+var $=function(i){return document.getElementById(i)};
+function hex(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('')}
+async function email(u){return hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(u||'').trim().toLowerCase())))+'@accounts.fm-transactions.invalid'}
+async function auth(q,body){var r=await fetch(URL_+'/auth/v1/token?grant_type='+q,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY},body:JSON.stringify(body)});var j=await r.json().catch(function(){return{}});if(!r.ok||!j.access_token)throw new Error('bad');return j}
+async function load(retry){
+ var r=await fetch(URL_+'/functions/v1/fm-products',{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY,Authorization:'Bearer '+tok},body:'{}'});
+ if(r.status===401&&refresh&&!retry){try{var j=await auth('refresh_token',{refresh_token:refresh});tok=j.access_token;refresh=j.refresh_token;return load(true)}catch(e){}}
+ var j2=await r.json().catch(function(){return{}});
+ if(r.status===401){logout('Please sign in again.');return}
+ if(r.status===403){logout('This account has no access.');return}
+ if(!r.ok||!j2.ok)throw new Error(j2.message||'Could not load');
+ data=j2;$('who').textContent=j2.name||'';draw()}
+function tabs(){var s=['ALL'],seen={};data.products.forEach(function(p){if(!seen[p.store]){seen[p.store]=1;s.push(p.store)}});
+ $('tabs').innerHTML='';s.forEach(function(x){var b=document.createElement('button');b.className='tab'+(x===store?' on':'');b.textContent=x==='ALL'?'All stores':x;b.onclick=function(){store=x;draw()};$('tabs').appendChild(b)})}
+function draw(){tabs();var q=$('q').value.trim().toLowerCase(),list=data.products.filter(function(p){return(store==='ALL'||p.store===store)&&(!q||(p.name+' '+p.sku).toLowerCase().indexOf(q)>=0)});
+ list.sort(function(a,b){var x=a[sortK],y=b[sortK];return(typeof x==='number'?x-y:String(x).localeCompare(String(y)))*sortD});
+ var tb=$('rows'),tot=0;tb.innerHTML='';
+ list.forEach(function(p){tot+=p.value;var tr=document.createElement('tr');
+  [[p.name.replace(/ IN$/,'')+(store==='ALL'?'  ('+p.store+')':''),''],[p.sku,''],[fmt(p.units,2),'n'+(p.units<=0?' low':'')],[fmt(p.unitCost,2),'n'],[fmt(p.value,2),'n']].forEach(function(c){var td=document.createElement('td');td.textContent=c[0];if(c[1])td.className=c[1];tr.appendChild(td)});tb.appendChild(tr)});
+ $('cnt').textContent=list.length+' products';$('tot').textContent='$'+fmt(tot,2)}
+function fmt(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:d})}
+function logout(m){tok=refresh=data=null;$('app').classList.add('hide');$('login').classList.remove('hide');$('lerr').textContent=m||'';$('p').value=''}
+async function signin(){$('lerr').textContent='';$('go').disabled=true;
+ try{var j=await auth('password',{email:await email($('u').value),password:$('p').value});tok=j.access_token;refresh=j.refresh_token;
+  $('login').classList.add('hide');$('app').classList.remove('hide');$('p').value='';await load()}
+ catch(e){if(tok){$('err').textContent=e.message}else $('lerr').textContent='Wrong username or password.'}
+ $('go').disabled=false}
+$('go').onclick=signin;$('p').onkeydown=function(e){if(e.key==='Enter')signin()};
+$('q').oninput=function(){if(data)draw()};
+$('out').onclick=function(){logout('')};
+document.querySelectorAll('th[data-k]').forEach(function(th){th.onclick=function(){var k=th.getAttribute('data-k');sortD=sortK===k?-sortD:1;sortK=k;if(data)draw()}});
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&tok)load().catch(function(e){$('err').textContent=e.message})});
+})();
+</script></body></html>
