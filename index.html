@@ -203,11 +203,27 @@ body .dailyTable tr.transactionLoss td:nth-child(n),body .entryTxTable tr.transa
 .fmProductsGrid{width:100%;border-collapse:collapse;margin:12px 0}.fmProductsGrid th,.fmProductsGrid td{padding:11px;border-bottom:1px solid #65502a;text-align:left}.fmProductsGrid th:nth-child(n+2),.fmProductsGrid td:nth-child(n+2){text-align:right}.fmProductsGrid tfoot{font-weight:bold;background:#2b2314}.fmProductsGrid .fmCostEdit{width:102px;text-align:right}.fmProductCostLocked{border-color:#957035!important;background:#282310!important;color:#ffe29b!important;cursor:not-allowed}
 .fmCustomerPicker{position:fixed;z-index:30000;background:var(--card,#242a31);color:var(--text,#eee);border:1px solid #ab965e;border-radius:8px;box-shadow:0 8px 25px #0006;overflow:hidden}.fmCustomerPicker[hidden]{display:none!important}.fmCustomerCount{padding:8px 12px;font-size:12px;color:#c9ba91;border-bottom:1px solid #796d4e}.fmCustomerResults{position:relative;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-gutter:stable;scrollbar-width:auto;scrollbar-color:#b9a36a #343a42}.fmCustomerResults::-webkit-scrollbar{width:14px}.fmCustomerResults::-webkit-scrollbar-track{background:#343a42}.fmCustomerResults::-webkit-scrollbar-thumb{background:#b9a36a;border:3px solid #343a42;border-radius:8px;min-height:32px}.fmCustomerOption{display:block;width:100%;box-sizing:border-box;text-align:left;border:0;border-bottom:1px solid #5554;background:transparent;color:inherit;padding:10px 12px;cursor:pointer;font:inherit}.fmCustomerOption:hover,.fmCustomerOption.active{background:#675a35;color:#fff}.fmCustomerOptionName{display:block;font-weight:600}.fmCustomerOptionPhone{display:block;color:#aabed4;font-size:12px;margin-top:3px;direction:ltr}.fmCustomerEmpty{padding:14px 12px;color:#aabed4;font-size:13px}
 </style>
+<style id="fm-mobile-touch">
+@media(max-width:650px){
+html{overflow-x:hidden}body{margin:0} .shell{padding:10px;max-width:100%;box-sizing:border-box}
+#loginView{min-height:90dvh;display:flex;align-items:flex-start;justify-content:center;padding-top:clamp(22px,8vh,80px)}
+#loginView.hidden{display:none!important}.login{width:100%;max-width:430px;margin:0 auto;padding:20px;box-sizing:border-box}
+.login .brand{font-size:clamp(25px,7vw,32px)}.login .tag{font-size:11px;letter-spacing:1.3px}
+#loginBtn{width:100%;min-height:48px;font-size:17px;margin-top:8px}
+input,select,textarea,.field{font-size:16px!important;min-height:44px;max-width:100%;box-sizing:border-box}
+.btn,.tab,.pwEye{min-height:44px;touch-action:manipulation}.top{flex-wrap:wrap;padding:12px;gap:8px}.topRight{width:100%;justify-content:flex-start}
+.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.tab{min-width:0;white-space:normal;padding:8px;font-size:13px}.tab.hidden{display:none!important}.tabSearch{grid-column:1/-1;min-width:0;width:100%;max-width:none;margin:0}
+.panel{padding:10px;min-width:0}.entryLayout,.split,.footerGrid,.adminGrid,.profitBreakdownGrid,.motherCurrencyGrid{grid-template-columns:minmax(0,1fr)!important}
+.line,.line.isfx,.line.isprofit{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px!important;gap:6px}.line>*:first-child{grid-column:1/-1}.line>*{min-width:0}.assetPanel{height:auto;max-height:60dvh;min-height:0;overflow:auto}
+#tab-mother{height:auto;min-height:0;overflow:visible}.motherScroll{max-width:100%;overflow:auto;-webkit-overflow-scrolling:touch}.modalBack{padding:10px}.modal{max-height:88dvh;overflow:auto;padding:14px;box-sizing:border-box}
+.userRow{grid-template-columns:minmax(0,1fr)!important}.toolbar{flex-wrap:wrap}.profitBreakdownHead{flex-wrap:wrap}
+}
+</style>
 </head>
 <body>
 <div id="loginView" class="shell">
   <div class="login card">
-    <div class="brand">FM Transactions</div><div class="tag">FINANCIAL MARKETS · OCTOBER / NOVEMBER 2026</div>
+    <div class="brand">FM Transactions</div><div class="tag">FINANCIAL MARKETS · MOBILE</div>
     <label>Username</label><input id="loginUser" class="field" autocomplete="username">
     <label>Password</label><div class="pwWrap"><input id="loginPass" class="field" type="password" autocomplete="current-password"><button class="pwEye" type="button" aria-label="Show password" title="Show password" onclick="togglePassword('loginPass',this)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.7"/></svg></button></div>
     <div class="toolbar"><button id="loginBtn" class="btn" onclick="login()">Sign in</button></div>
@@ -403,12 +419,16 @@ function syncHiddenFromDailyResult(r){var next={},explicit=Array.isArray(r&&r.hi
 var localDeletionSubmissions={};
 function visibleDaily(){return(state.daily||[]).filter(function(t){return String(t.status||'').toUpperCase()!=='PENDING DELETE'&&!state.hiddenTx[String(t.id||'')];});}
 function beirutTodayDay(){try{return Number(new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Beirut',day:'numeric'}).format(new Date()))||1;}catch(_){return new Date().getDate();}}
-function fmCurrentReportMonth(){try{var p=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Beirut',year:'numeric',month:'2-digit'}).formatToParts(new Date()),yy=p.find(function(x){return x.type==='year';}).value,mm=p.find(function(x){return x.type==='month';}).value;return yy==='2026'&&mm==='11'?'2026-11':'2026-10';}catch(_){return new Date().getMonth()===10?'2026-11':'2026-10';}}
-function fmReportMonthLabel(m){return m==='2026-11'?'November 2026':'October 2026';}
-function fmReportDays(m){return m==='2026-11'?30:31;}
-function fmDailyMonth(){return state.dailySelectedMonth==='2026-10'||state.dailySelectedMonth==='2026-11'?state.dailySelectedMonth:(state.dailySelectedMonth=fmCurrentReportMonth());}
+function fmCurrentReportMonth(){var p=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Beirut',year:'numeric',month:'2-digit'}).formatToParts(new Date());return p.find(function(x){return x.type==='year';}).value+'-'+p.find(function(x){return x.type==='month';}).value;}
+function fmReportMonthLabel(m){return new Intl.DateTimeFormat('en-US',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(m+'-01T00:00:00Z'));}
+function fmShortMonth(m){return new Intl.DateTimeFormat('en-US',{month:'short',timeZone:'UTC'}).format(new Date(m+'-01T00:00:00Z'));}
+function fmValidMonth(m){return /^\d{4}-(0[1-9]|1[0-2])$/.test(m)&&m>='2026-10'&&m<=fmCurrentReportMonth();}
+function fmFillMonths(){['dailyMonthSelect','motherMonthSelect'].forEach(function(id){var e=document.getElementById(id);if(!e)return;var selected=e.value;e.replaceChildren();var d=new Date('2026-10-01T00:00:00Z');while(d.toISOString().slice(0,7)<=fmCurrentReportMonth()){var m=d.toISOString().slice(0,7),o=document.createElement('option');o.value=m;o.textContent=fmReportMonthLabel(m);e.appendChild(o);d.setUTCMonth(d.getUTCMonth()+1);}e.value=fmValidMonth(selected)?selected:fmCurrentReportMonth();});}
+document.addEventListener('DOMContentLoaded',fmFillMonths);
+function fmReportDays(m){var p=m.split('-').map(Number);return new Date(Date.UTC(p[0],p[1],0)).getUTCDate();}
+function fmDailyMonth(){return fmValidMonth(state.dailySelectedMonth)?state.dailySelectedMonth:(state.dailySelectedMonth=fmCurrentReportMonth());}
 function ensureDailyDayOptions(){
- var sel=document.getElementById('dailyDaySelect'),month=fmDailyMonth(),max=fmReportDays(month),label=month==='2026-11'?'Nov':'Oct';
+ var sel=document.getElementById('dailyDaySelect'),month=fmDailyMonth(),max=fmReportDays(month),label=fmShortMonth(month);
  var ms=document.getElementById('dailyMonthSelect');if(ms)ms.value=month;
  if(!sel)return;
  if(sel.options.length!==max||!sel.options.length||!sel.options[0].textContent.endsWith(label)){
@@ -426,11 +446,11 @@ function syncDailyDayAccess(r){
  ensureDailyDayOptions();
  var box=document.getElementById('dailyDayBox'),mode=document.getElementById('dailyDayMode');
  if(box)box.classList.toggle('hidden',!allowed);
- if(mode)mode.textContent=allowed?'History access: October and November 2026; earlier days are view-only':'Today only';
+ if(mode)mode.textContent=allowed?'History access: select month and day; earlier days are view-only':'Today only';
 }
 function changeDailyMonth(){
  var sel=document.getElementById('dailyMonthSelect');if(!sel)return;
- var m=String(sel.value||'');if(m!=='2026-10'&&m!=='2026-11')return;
+ var m=String(sel.value||'');if(!fmValidMonth(m))return;
  state.dailySelectedMonth=m;state.dailySelectedDay=m===fmCurrentReportMonth()?beirutTodayDay():1;
  state.dailyView=[];state.dailyViewCanEdit=false;ensureDailyDayOptions();
  if(ownerFinanceState.kind){openOwnerDailyFinance(ownerFinanceState.kind);return;}
@@ -466,7 +486,9 @@ var fmWebAuth=null,fmWebCombined=new Map();
 var fmNativeRefresh=null;
 var fmNativeSupabaseUrl='https://qmagbcfpmqjyzofgtwzg.supabase.co';
 var fmNativeSupabaseKey='sb_publishable_q6btiMHm1WKo8uQwBvi39Q_HtnELjXu';
-var fmNativeEndpoint='https://europe-west1-fm-transactions.cloudfunctions.net/fmLedger';
+var fmNativeEndpoint=fmNativeSupabaseUrl+'/functions/v1/fm-session';
+var fmWebRead=new Set('todayTransactions dailyTransactions todayProfit ownerDailyFinance profitBreakdown clientHistory ownerAudit remarks users foreignCurrencyCatalog accounts liveAssets refreshBalances mother'.split(' '));
+var fmWebWrite=new Set('saveTransaction voidTransaction setRemark markRemarkSeen likeRemark deleteRemark addAccount archiveAccount restoreAccount renameClientAccount setBalanceInclusion registerForeignCurrency setProductCost setUserHistoryAccess setUserStores setUserRole deleteClientAccount'.split(' '));
 async function fmNativeJson(url,body,headers,timeout){
  var controller=new AbortController(),timer=setTimeout(function(){controller.abort()},timeout||45000);
  try{var reply=await fetch(url,{method:'POST',headers:headers||{'Content-Type':'application/json'},body:typeof body==='string'?body:JSON.stringify(body),signal:controller.signal}),json=await reply.json().catch(function(){return {};});if(!reply.ok){if(url.indexOf('/auth/v1/token')>=0){if(reply.status===400||reply.status===401||reply.status===403)return {ok:false,authRejected:true,message:'Invalid username or password.'};throw Error('Login service HTTP '+reply.status);}if(reply.status===401)return Object.assign({ok:false,message:'Session expired. Please sign in again.'},json);throw Error('FM server HTTP '+reply.status);}return json;}finally{clearTimeout(timer);}
@@ -490,12 +512,18 @@ async function fmNativeRequest(action,payload,timeout){
   var uid=fmNativeUid(r);
   if(!r.access_token||!r.refresh_token||!uid.startsWith('fm-user-')||String(r.user&&r.user.email||'')!==email)return {ok:false,message:'Invalid username or password.'};
   var sessionId=fmHex(crypto.getRandomValues(new Uint8Array(32)));
-  var profile=await fmNativeJson(fmNativeEndpoint,{action:'openSession',sessionId:sessionId,payload:{}},{'Content-Type':'application/json',Authorization:'Bearer '+r.access_token},timeout);if(!profile.ok)return profile;
+  var profile=await fmNativeJson(fmNativeEndpoint,{action:'openSession',sessionId:sessionId,payload:{}},{'Content-Type':'application/json',apikey:fmNativeSupabaseKey,Authorization:'Bearer '+r.access_token},timeout);if(!profile.ok)return profile;
   var handle=crypto.randomUUID();fmWebAuth={handle:handle,uid:uid,sessionId:sessionId,idToken:r.access_token,refreshToken:r.refresh_token,expiresAt:Date.now()+Number(r.expires_in||3600)*1000};return {ok:true,token:handle,user:profile.user};
  }
- if(action==='logout'){var old=fmWebAuth;if(old&&old.handle===payload.token){fmWebAuth=null;if(old.sessionId)await fmNativeJson(fmNativeEndpoint,{action:'closeSession',sessionId:old.sessionId,payload:{}},{'Content-Type':'application/json',Authorization:'Bearer '+old.idToken},10000).catch(function(){});}return {ok:true};}
+ if(action==='logout'){var old=fmWebAuth;if(old&&old.handle===payload.token){fmWebAuth=null;if(old.sessionId)await fmNativeJson(fmNativeEndpoint,{action:'closeSession',sessionId:old.sessionId,payload:{}},{'Content-Type':'application/json',apikey:fmNativeSupabaseKey,Authorization:'Bearer '+old.idToken},10000).catch(function(){});}return {ok:true};}
  var auth=await fmNativeToken(payload.token);if(!auth)return {ok:false,message:'Session expired. Please sign in again.'};
- var clean=Object.assign({},payload);delete clean.token;return fmNativeJson(fmNativeEndpoint,{action:action,sessionId:auth.sessionId,payload:clean},{'Content-Type':'application/json',Authorization:'Bearer '+auth.idToken},timeout);
+ var clean=Object.assign({},payload);delete clean.token;
+ if(action==='saveIncoming'||(action==='saveTransaction'&&clean.crypto&&!clean.replaceTxId))return {ok:false,message:'Integrated crypto transfer is not enabled on the direct server.'};
+ if(action==='saveTransaction'&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(clean.clientRequestId||'')))return {ok:false,message:'Missing transaction request ID. Refresh before submitting.'};
+ var endpoint=action==='session'||action==='totpStatus'?fmNativeEndpoint:fmWebRead.has(action)?fmNativeSupabaseUrl+'/functions/v1/fm-ledger-read':fmWebWrite.has(action)?fmNativeSupabaseUrl+'/functions/v1/fm-ledger-write':null;
+ if(!endpoint)return {ok:false,message:'This operation is not enabled on the mobile server.'};
+ try{var result=await fmNativeJson(endpoint,{action:action,sessionId:auth.sessionId,payload:clean},{'Content-Type':'application/json',apikey:fmNativeSupabaseKey,Authorization:'Bearer '+auth.idToken},Math.min(timeout||45000,30000));return result&&!result.notServedHere?result:{ok:false,message:'Operation unavailable on the server.'};}
+ catch(e){if(fmWebWrite.has(action))return {ok:false,message:'Change not confirmed. Check the latest transactions or balance before retrying.'};throw e;}
 }
 
 function fmWebRequest(action,payload){
@@ -1163,7 +1191,7 @@ function loadDaily(force){
   var requestedStore=state.store,requestedToken=state.token;
   call(action,{store:requestedStore,month:month,day:selected,forceRefresh:!!force},function(r){
     if(state.store!==requestedStore||requestedToken!==state.token||!state.user||Number(state.dailySelectedDay)!==selected||fmDailyMonth()!==month)return;
-    if(r&&r.ok&&r.date!==month+'-'+String(selected).padStart(2,'0')){msg('dailyMsg','Waiting for the selected month to load from Firebase.',false);return;}     if(!r||!r.ok){       if(historical&&String((r&&r.message)||'').toLowerCase().indexOf('permission')>=0){state.dailySelectedMonth=todayMonth;state.dailySelectedDay=today;state.dailyHistoryAccess=false;state.dailyView=[];state.dailyViewCanEdit=false;syncDailyDayAccess({historyAccess:false,todayDay:today});renderDaily([],false);msg('dailyMsg','History access was removed. Returning to today.',false);setTimeout(loadDaily,0);return;}
+    if(r&&r.ok&&r.date!==month+'-'+String(selected).padStart(2,'0')){msg('dailyMsg','Waiting for the selected month to load from the server.',false);return;}     if(!r||!r.ok){       if(historical&&String((r&&r.message)||'').toLowerCase().indexOf('permission')>=0){state.dailySelectedMonth=todayMonth;state.dailySelectedDay=today;state.dailyHistoryAccess=false;state.dailyView=[];state.dailyViewCanEdit=false;syncDailyDayAccess({historyAccess:false,todayDay:today});renderDaily([],false);msg('dailyMsg','History access was removed. Returning to today.',false);setTimeout(loadDaily,0);return;}
       dailyWrap.innerHTML='<p class="small" role="alert">'+esc((r&&r.message)||'Could not load daily transactions. Press Refresh to try again.')+'</p>';
       msg('dailyMsg',(r&&r.message)||'Could not load daily transactions.',false);return;
     }
@@ -1174,7 +1202,7 @@ function loadDaily(force){
       syncHiddenFromDailyResult(r);state.daily=r.transactions||[];state.dailyCanEdit=!!r.canEdit;state.dailyView=visibleDaily();state.dailyViewCanEdit=state.dailyCanEdit;renderEntryTransactions(visibleDaily());renderLocalTodayProfit();
     }
     renderDaily(state.dailyView,state.dailyViewCanEdit,!historical||isOwnerAuditUser());
-    var dayLabel=String(Number(r.selectedDay||selected)).padStart(2,'0')+' '+(month==='2026-11'?'Nov':'Oct');
+    var dayLabel=String(Number(r.selectedDay||selected)).padStart(2,'0')+' '+(fmShortMonth(month));
     if(r.localFirst)msg('dailyMsg','Showing loaded transactions • refreshing in the background.',true);
     else if(r.offline)msg('dailyMsg','Showing cached transactions while offline.',false);
     else if(historical)msg('dailyMsg','Viewing '+dayLabel+(r.canEdit?' • AUDITED EDITS AVAILABLE':' • READ ONLY'),true);
@@ -1188,7 +1216,7 @@ function renderDaily(items,canEdit,canDelete){canDelete=canDelete!==false;
   var q=tabSearchQuery('daily');items=(items||[]).filter(function(t){return !state.hiddenTx[String(t.id||'')]&&dailyMatchesSearch(t,q);});
   var h='<div style="overflow:auto"><table class="dailyTable"><thead><tr><th>IN</th><th>AMOUNT</th><th>OUT</th><th>AMOUNT</th><th>NOTES</th><th>EMPLOYEE</th><th>CLIENT NAME</th><th>TELEPHONE</th><th>TIME</th>'+(canEdit?'<th>ACTIONS</th>':'')+'</tr></thead><tbody>';
   if(!items.length){
-    var emptyText=q?'No matching transactions.':(state.dailySelectedDay&&state.todayDay&&(state.dailySelectedDay!==state.todayDay||fmDailyMonth()!==fmCurrentReportMonth())?'No transactions on '+String(state.dailySelectedDay).padStart(2,'0')+' '+(fmDailyMonth()==='2026-11'?'Nov.':'Oct.'):'No transactions today.');
+    var emptyText=q?'No matching transactions.':(state.dailySelectedDay&&state.todayDay&&(state.dailySelectedDay!==state.todayDay||fmDailyMonth()!==fmCurrentReportMonth())?'No transactions on '+String(state.dailySelectedDay).padStart(2,'0')+' '+(fmShortMonth(fmDailyMonth())):'No transactions today.');
     h+='<tr><td colspan="'+(canEdit?10:9)+'" class="small">'+emptyText+'</td></tr>';
   }else{
     items.forEach(function(t){
@@ -1574,7 +1602,7 @@ if(window.fmBridge&&window.fmBridge.onAdminAssetsUpdated){window.fmBridge.onAdmi
 
 var motherUsdFormatter=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:2,maximumFractionDigits:2});
 function canSeeMother(){return !!(state.user&&['GLOBAL ADMIN','ADMIN'].indexOf(state.user.role)>=0);}
-function changeMotherMonth(){var e=document.getElementById("motherMonthSelect"),m=e&&e.value;if(m!=="2026-10"&&m!=="2026-11")return;state.motherSelectedMonth=m;motherState.loading=false;motherState.request++;motherState.key=null;motherState.data=null;document.getElementById("motherContent").innerHTML="";loadMother();}
+function changeMotherMonth(){var e=document.getElementById("motherMonthSelect"),m=e&&e.value;if(!fmValidMonth(m))return;state.motherSelectedMonth=m;motherState.loading=false;motherState.request++;motherState.key=null;motherState.data=null;document.getElementById("motherContent").innerHTML="";loadMother();}
 function loadMother(){
  if(!canSeeMother()||!state.token){motherState.request++;motherState.loading=false;motherState.data=null;motherState.key=null;document.getElementById('motherContent').innerHTML='';return;}
  var store=state.store,token=state.token,role=state.user.role,month=state.motherSelectedMonth||fmCurrentReportMonth(),key=JSON.stringify([token,role,store,month]);state.motherSelectedMonth=month;var motherSelect=document.getElementById('motherMonthSelect');if(motherSelect)motherSelect.value=month;
@@ -1626,7 +1654,7 @@ if(owner&&r.stores.some(function(s){return !!s.adminComparable;})){
 }
 h+='<div class="motherCurrencyGrid">';r.stores.forEach(function(x){h+='<section class="side"><h3>'+esc(x.store)+' currencies</h3><div class="motherScroll"><table><thead><tr><th>Currency</th><th>On hand</th><th>Recorded USD movement</th></tr></thead><tbody>';x.currencies.forEach(function(a){h+='<tr><td>'+esc(a.label)+'</td><td>'+esc(fmt(a.quantity))+'</td><td>'+esc(motherMoney(a.usd))+'</td></tr>';});h+='</tbody></table></div></section>';});h+='</div>';
  h+='<h3 class="sectionTitle" style="margin-top:22px">Daily expenses and profit</h3><div class="motherScroll"><table class="motherTable"><thead><tr><th rowspan="2">Date</th>';r.stores.forEach(function(x){h+='<th colspan="3">'+esc(x.store)+'</th>';});h+='</tr><tr>';r.stores.forEach(function(){h+='<th>Expenses</th><th>Profit</th><th>Net profit</th>';});h+='</tr></thead><tbody>';
- for(var day=1;day<=fmReportDays(r.month);day++){h+='<tr><th>'+String(day).padStart(2,'0')+' '+(r.month==='2026-11'?'Nov':'Oct')+'</th>';r.stores.forEach(function(x){var d=x.days[day-1];['expenses','grossProfit','netProfit'].forEach(function(k){h+='<td class="'+(d[k]<0?'motherNegative':'')+'">'+esc(motherMoney(d[k]))+'</td>';});});h+='</tr>';}
+ for(var day=1;day<=fmReportDays(r.month);day++){h+='<tr><th>'+String(day).padStart(2,'0')+' '+(fmShortMonth(r.month))+'</th>';r.stores.forEach(function(x){var d=x.days[day-1];['expenses','grossProfit','netProfit'].forEach(function(k){h+='<td class="'+(d[k]<0?'motherNegative':'')+'">'+esc(motherMoney(d[k]))+'</td>';});});h+='</tr>';}
  h+='<tr class="motherCombined"><th>MONTH TOTAL</th>';r.stores.forEach(function(x){['expenses','grossProfit','netProfit'].forEach(function(k){h+='<td>'+esc(motherMoney(x.totals[k]))+'</td>';});});h+='</tr></tbody></table></div><p class="small">Net profit = profit − expenses. Only valid transactions are included.</p>';
 
  if(owner&&r.month==='2026-10'){   h+='<h3 class="sectionTitle" style="margin-top:22px">Partner shares by store · Owners only</h3>';
