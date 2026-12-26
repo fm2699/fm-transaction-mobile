@@ -1482,6 +1482,24 @@ document.addEventListener('keydown',function(e){
 var adminAssetsState={request:0,loading:false,token:null,ready:{},errors:{},stores:[],remaining:0};
 function clientAssetBalance(a){return Number(a.openingExcluded?a.liveUsd:(a.currentBalance==null?a.liveUsd:a.currentBalance))||0;}
 function zeroClientAsset(a){return !!a.isClient&&Math.round(clientAssetBalance(a)*100)===0;}
+// Use exact weighted-average stock value, not the (possibly fractional) unit cost.
+function fmAdminStockValue(a){
+ var rawNumber=function(v){return v===null||v===undefined||typeof v==='boolean'||(typeof v==='string'&&!v.trim())?NaN:Number(v);};
+ var qty=rawNumber(a.liveUnits);
+ if(!Number.isSafeInteger(qty)||qty<0)return {error:'quantity unavailable or invalid'};
+ var exact=rawNumber(a.stockValueCents),usd=rawNumber(a.stockValueUsd);
+ var hasExact=a.stockValueCents!=null,hasUsd=a.stockValueUsd!=null;
+ if(!hasExact&&hasUsd){exact=Math.round(usd*100);if(!Number.isFinite(usd)||Math.abs(usd*100-exact)>0.00001)return {error:'stock value invalid'};}
+ if(hasExact||hasUsd){
+  if(!Number.isSafeInteger(exact)||exact<0||(qty===0&&exact!==0)||(qty>0&&exact===0))return {error:'stock value inconsistent with quantity'};
+  if(hasExact&&hasUsd&&(!Number.isFinite(usd)||Math.abs(usd*100-exact)>0.00001))return {error:'stock value fields disagree'};
+  return {usd:exact/100};
+ }
+ if(qty===0)return {usd:0};
+ var cost=rawNumber(a.unitCostCents);
+ if(a.inventoryCostVersion!=null||!Number.isSafeInteger(cost)||cost<=0||!Number.isSafeInteger(qty*cost))return {error:'stock valuation unavailable'};
+ return {usd:qty*cost/100};
+}
 function calculateStoreAssets(store,refresh){
  var accounts=refresh.accountsResult.accounts||[],archived=refresh.accountsResult.archivedAccounts||[],assets=refresh.assetsResult.assets||[],rate=Number(refresh.assetsResult.rate),items=[],unvalued=[],seen={},operational=0,currencies=0,products=0,debit=0,credit=0,excluded=0,holdings=[];
  var archivedIds=new Set(archived.map(function(a){return a.id;}));
@@ -1509,7 +1527,7 @@ function calculateStoreAssets(store,refresh){
   if(a.group==='FOREIGN_CURRENCY'){if(Math.abs(Number(a.liveForeignQty||0))>0.000001)holdings.push({label:label,quantity:Number(a.liveForeignQty),currency:a.currency||''});return;}
   add(a.id,label,a.amountCurrency==='LBP'?Number(a.liveLbp||0)/rate:Number(a.liveUsd||0),'Operational');
  });
- if(['ABOU SAMRA','AZMI','FM'].indexOf(store)>=0)accounts.forEach(function(a){if(a.group!=='PRODUCT'||a.archived)return;var qty=Number(a.liveUnits),cost=Number(a.unitCostCents);if(!Number.isSafeInteger(qty)||qty<0||!Number.isSafeInteger(cost)||cost<=0)throw Error('Inventory cost or quantity unavailable: '+a.id);add(a.id,assetAccountLabel(a),qty*cost/100,'Stock');});
+ if(['ABOU SAMRA','AZMI','FM'].indexOf(store)>=0)accounts.forEach(function(a){if(a.group!=='PRODUCT'||a.archived)return;var value=fmAdminStockValue(a);if(value.error){unvalued.push({id:a.id,label:assetAccountLabel(a),reason:value.error});return;}add(a.id,assetAccountLabel(a),value.usd,'Stock');});
  var assetsUsd=operational+currencies+products,netUsd=assetsUsd+debit-credit;
  var valueOfLabel=function(label){return Number((assets.find(function(a){return a.label===label;})||{}).balance||0);};
  var motherSubtotal=valueOfLabel('CASH USD')+valueOfLabel('APP USD')+valueOfLabel('SYSTEM USD')+valueOfLabel('WALLET')+valueOfLabel('BINANCE')+
@@ -1522,10 +1540,10 @@ return {store:store,operational:operational,currencies:currencies,products:produ
 function fmAdminAssetsShow(){
  if(!state.user||state.user.role!=='GLOBAL ADMIN'||adminAssetsState.token!==state.token)return;
  var stores=adminAssetsState.stores,ready=adminAssetsState.ready,errors=adminAssetsState.errors;
- var current=stores.filter(function(s){return !!ready[s];}),cached=current.filter(function(s){return !!ready[s].adminCached;});
+ var current=stores.filter(function(s){return !!ready[s];}),cached=current.filter(function(s){return !!ready[s].adminCached;}),partial=current.filter(function(s){return ready[s].unvalued&&ready[s].unvalued.length;});
  renderAdminAssets(current.map(function(s){return ready[s];}));
  var status=document.getElementById('adminAssetsStatus'),err=stores.filter(function(s){return errors[s];});
- status.textContent='Showing '+current.length+'/'+stores.length+' stores'+(cached.length?' • '+cached.length+' cached (not yet verified live)':'')+(adminAssetsState.remaining?' • Refreshing '+adminAssetsState.remaining:'')+(err.length?' • Unavailable: '+err.map(function(s){return s+': '+errors[s];}).join('; '):'')+(current.length&&!cached.length&&!adminAssetsState.remaining?' • Live balances':'');
+ status.textContent='Showing '+current.length+'/'+stores.length+' stores'+(partial.length?' | Incomplete inventory: '+partial.join(', '):'')+(cached.length?' • '+cached.length+' cached (not yet verified live)':'')+(adminAssetsState.remaining?' • Refreshing '+adminAssetsState.remaining:'')+(err.length?' • Unavailable: '+err.map(function(s){return s+': '+errors[s];}).join('; '):'')+(current.length&&!cached.length&&!adminAssetsState.remaining?' • Live balances':'');
 }
 function loadAdminAssetTotals(){
  if(!state.user||state.user.role!=='GLOBAL ADMIN'||!state.token)return;
@@ -1565,9 +1583,10 @@ function renderAdminAssets(stores){
  stores.forEach(function(x,index){
  var existing=Array.from(root.children).find(function(node){return node.dataset.fmAdminStore===x.store;});
  if(!existing||refs[x.store]!==x){
- var h='';h+='<section class="side"><h3>'+esc(x.store)+(x.adminCached?' <span class="small">(CACHED - awaiting live verification)</span>':' <span class="small">(LIVE)</span>')+'</h3><div class="profitBox"><div class="profitLabel">'+'TOTAL INCLUDING CLIENT DEBTS / CREDITS'+'</div><div class="profitValue'+(x.netUsd<0?' neg':'')+'">'+esc(motherMoney(x.netUsd))+'</div></div><table><tbody>';
- [['Operational assets',x.operational],['Foreign currencies · USD',x.currencies],['Assets subtotal',x.assetsUsd],['Clients owe the store',x.debit],['Store owes clients',-x.credit]].forEach(function(row){h+='<tr><th>'+esc(row[0])+'</th><td style="text-align:right">'+esc(motherMoney(row[1]))+'</td></tr>';});h+='</tbody></table><p class="small">Total = assets + client debts − client credits. LBP rate: '+esc(fmt(x.rate))+'.</p>';
- if(Number.isFinite(x.motherSubtotal))h+='<details><summary>Reconciliation with Mother</summary><table><tbody><tr><th>Mother USD subtotal</th><td>'+esc(motherMoney(x.motherSubtotal))+'</td></tr><tr><th>Other assets / Jezdan adjustment</th><td>'+esc(motherMoney(x.bridgeAssets))+'</td></tr><tr><th>Net clients (debts - credits)</th><td>'+esc(motherMoney(x.debit-x.credit))+'</td></tr><tr><th>Admin Control net assets</th><td><strong>'+esc(motherMoney(x.netUsd))+'</strong></td></tr></tbody></table></details>';if(x.holdings&&x.holdings.length)h+='<details><summary>Foreign cash quantities (not additional USD assets)</summary><p class="small">'+x.holdings.map(function(a){return esc(a.label)+': '+esc(fmt(a.quantity))+' '+esc(a.currency);}).join(' · ')+'</p></details>';
+ var incomplete=!!(x.unvalued&&x.unvalued.length);var h='';h+='<section class="side"><h3>'+esc(x.store)+(x.adminCached?' <span class="small">(CACHED - awaiting live verification)</span>':' <span class="small">(LIVE)</span>')+'</h3><div class="profitBox"><div class="profitLabel">'+(incomplete?'KNOWN NET ASSETS - INCOMPLETE':'TOTAL INCLUDING CLIENT DEBTS / CREDITS')+'</div><div class="profitValue'+(x.netUsd<0?' neg':'')+'">'+esc(motherMoney(x.netUsd))+'</div></div><table><tbody>';
+ [['Operational assets',x.operational],['Foreign currencies · USD',x.currencies],['Stock value',x.products],[incomplete?'Known assets subtotal':'Assets subtotal',x.assetsUsd],['Clients owe the store',x.debit],['Store owes clients',-x.credit]].forEach(function(row){h+='<tr><th>'+esc(row[0])+'</th><td style="text-align:right">'+esc(motherMoney(row[1]))+'</td></tr>';});h+='</tbody></table><p class="small">Total = assets + client debts − client credits. LBP rate: '+esc(fmt(x.rate))+'.</p>';
+ if(incomplete)h+='<p class="small" role="status"><strong>Incomplete total - do not use as final equity.</strong> Unknown inventory values are not included. Review: '+x.unvalued.map(function(a){return esc(a.id+' - '+a.label+' ('+a.reason+')');}).join('; ')+'</p>';
+  if(!incomplete&&Number.isFinite(x.motherSubtotal))h+='<details><summary>Reconciliation with Mother</summary><table><tbody><tr><th>Mother USD subtotal</th><td>'+esc(motherMoney(x.motherSubtotal))+'</td></tr><tr><th>Other assets / Jezdan adjustment</th><td>'+esc(motherMoney(x.bridgeAssets))+'</td></tr><tr><th>Net clients (debts - credits)</th><td>'+esc(motherMoney(x.debit-x.credit))+'</td></tr><tr><th>Admin Control net assets</th><td><strong>'+esc(motherMoney(x.netUsd))+'</strong></td></tr></tbody></table></details>';if(x.holdings&&x.holdings.length)h+='<details><summary>Foreign cash quantities (not additional USD assets)</summary><p class="small">'+x.holdings.map(function(a){return esc(a.label)+': '+esc(fmt(a.quantity))+' '+esc(a.currency);}).join(' · ')+'</p></details>';
  h+='<details><summary>Included accounts · '+x.items.length+'</summary><table><thead><tr><th>Account</th><th>USD</th></tr></thead><tbody>'+x.items.map(function(a){return '<tr><td>'+esc(a.label)+'<div class="small">'+esc(a.kind)+'</div></td><td style="text-align:right">'+esc(motherMoney(a.usd))+'</td></tr>';}).join('')+'</tbody></table></details><p class="small">Zero-balance clients are hidden and return automatically when they owe or are owed money. Owner/private clients keep their existing exclusion ('+x.excluded+'). Foreign-currency book value is counted once through Jezdan. Physical currency quantities are listed separately and are not double-counted.</p></section>';
  var template=document.createElement('template');template.innerHTML=h;var fresh=template.content.firstElementChild;if(!fresh)throw Error('Store card rendering failed');fresh.dataset.fmAdminStore=x.store;
  if(existing)existing.replaceWith(fresh);else root.appendChild(fresh);refs[x.store]=x;
@@ -1592,7 +1611,7 @@ function fmMotherRequestAbouEquity(){
 function fmMotherAcceptAbouEquity(token,r){
  if(token!==state.token||!state.user||state.user.role!=='GLOBAL ADMIN'||motherAbouEquity.token!==token||fmAllowedStores(state.user).indexOf('ABOU SAMRA')<0)return;
  if(!r||!r.ok||!r.accountsResult||!r.assetsResult){motherAbouEquity.live=false;motherAbouEquity.netUsd=null;motherAbouEquity.error=String(r&&r.message||'Live net assets unavailable');}
- else {try{var x=calculateStoreAssets('ABOU SAMRA',r);motherAbouEquity.netUsd=x.netUsd;motherAbouEquity.live=true;motherAbouEquity.asOf=r.assetsResult.asOf||null;motherAbouEquity.error=null;}catch(e){motherAbouEquity.live=false;motherAbouEquity.netUsd=null;motherAbouEquity.error=String(e&&e.message||e);}}
+ else {try{var x=calculateStoreAssets('ABOU SAMRA',r);if(x.unvalued.length)throw Error('Incomplete inventory: '+x.unvalued.map(function(a){return a.id;}).join(', '));motherAbouEquity.netUsd=x.netUsd;motherAbouEquity.live=true;motherAbouEquity.asOf=r.assetsResult.asOf||null;motherAbouEquity.error=null;}catch(e){motherAbouEquity.live=false;motherAbouEquity.netUsd=null;motherAbouEquity.error=String(e&&e.message||e);}}
  if(state.activeTab==='mother'&&motherState.data)renderMother(motherState.data);
 }
 if(window.fmBridge&&window.fmBridge.onAdminAssetsUpdated){window.fmBridge.onAdminAssetsUpdated(function(x){
