@@ -423,7 +423,7 @@ function fmCurrentReportMonth(){var p=new Intl.DateTimeFormat('en-US',{timeZone:
 function fmReportMonthLabel(m){return new Intl.DateTimeFormat('en-US',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(m+'-01T00:00:00Z'));}
 function fmShortMonth(m){return new Intl.DateTimeFormat('en-US',{month:'short',timeZone:'UTC'}).format(new Date(m+'-01T00:00:00Z'));}
 function fmValidMonth(m){return /^\d{4}-(0[1-9]|1[0-2])$/.test(m)&&m>='2026-10'&&m<=fmCurrentReportMonth();}
-function fmFillMonths(){['dailyMonthSelect','motherMonthSelect'].forEach(function(id){var e=document.getElementById(id);if(!e)return;var selected=e.value;e.replaceChildren();var d=new Date('2026-10-01T00:00:00Z');while(d.toISOString().slice(0,7)<=fmCurrentReportMonth()){var m=d.toISOString().slice(0,7),o=document.createElement('option');o.value=m;o.textContent=fmReportMonthLabel(m);e.appendChild(o);d.setUTCMonth(d.getUTCMonth()+1);}e.value=fmValidMonth(selected)?selected:fmCurrentReportMonth();});}
+function fmFillMonths(){['dailyMonthSelect','motherMonthSelect'].forEach(function(id){var e=document.getElementById(id);if(!e)return;var selected=e.value;e.replaceChildren();var d=new Date('2026-10-01T00:00:00Z');var cur=fmCurrentReportMonth(),last=Math.max(2027,Number(cur.slice(0,4)))+'-12';while(d.toISOString().slice(0,7)<=last){var m=d.toISOString().slice(0,7),o=document.createElement('option');o.value=m;o.textContent=fmReportMonthLabel(m);o.disabled=m>cur;e.appendChild(o);d.setUTCMonth(d.getUTCMonth()+1);}e.value=fmValidMonth(selected)?selected:fmCurrentReportMonth();});}
 document.addEventListener('DOMContentLoaded',fmFillMonths);
 function fmReportDays(m){var p=m.split('-').map(Number);return new Date(Date.UTC(p[0],p[1],0)).getUTCDate();}
 function fmDailyMonth(){return fmValidMonth(state.dailySelectedMonth)?state.dailySelectedMonth:(state.dailySelectedMonth=fmCurrentReportMonth());}
@@ -2653,6 +2653,14 @@ function fmSessionEnded(){
 }
 if(window.fmBridge&&window.fmBridge.onSessionEnded)window.fmBridge.onSessionEnded(fmSessionEnded);
 else setInterval(async function(){if(!state.token||!fmWebAuth)return;var token=state.token;try{var r=await fmNativeRequest('session',{token:token},12000);if(r&&r.sessionEnded&&state.token===token){fmWebAuth=null;fmSessionEnded();}}catch{}},10000);
+</script>
+<style id="fmNewYear2027Style">
+.fmNewYearGreeting{display:inline-block;vertical-align:middle;margin-inline-start:10px;padding:4px 8px;border:1px solid var(--gold2);border-radius:5px;font-size:11px;line-height:1.2;letter-spacing:.04em;color:var(--gold);font-weight:600;background:var(--panel2)}
+@media(prefers-reduced-motion:no-preference){.fmNewYearGreeting{animation:fmNYIntro .75s ease-out}@keyframes fmNYIntro{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}}
+</style>
+<script id="fmNewYear2027">
+function fmNewYearWindow2027(date){try{var parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Beirut',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date),get=function(k){return parts.find(function(p){return p.type===k;}).value;},d=get('year')+'-'+get('month')+'-'+get('day');return d>='2027-01-01'&&d<'2027-01-06';}catch(e){return false;}}
+(function(){function refresh(){var active=fmNewYearWindow2027(new Date());document.querySelectorAll('#loginView .brand,#appView .brand').forEach(function(brand){var old=brand.querySelector('.fmNewYearGreeting');if(active&&!old){var marker=document.createElement('span');marker.className='fmNewYearGreeting';marker.textContent='Happy New Year 2027';brand.appendChild(marker);}else if(!active&&old){old.remove();}});}refresh();setInterval(refresh,30000);})();
 </script>
 </body>
 </html>

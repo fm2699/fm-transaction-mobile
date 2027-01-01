@@ -70,4 +70,12 @@ $('out').onclick=function(){logout('')};
 document.querySelectorAll('th[data-k]').forEach(function(th){th.onclick=function(){var k=th.getAttribute('data-k');sortD=sortK===k?-sortD:1;sortK=k;if(data)draw()}});
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&tok)load().catch(function(e){$('err').textContent=e.message})});
 })();
-</script></body></html>
+</script><style id="fmNewYear2027Style">
+.fmNewYearGreeting{display:inline-block;vertical-align:middle;margin-inline-start:10px;padding:4px 8px;border:1px solid var(--gold2,var(--line));border-radius:5px;font-size:11px;line-height:1.2;letter-spacing:.04em;color:var(--gold,#a58441);font-weight:600;background:var(--panel2,var(--card))}
+@media(prefers-reduced-motion:no-preference){.fmNewYearGreeting{animation:fmNYIntro .75s ease-out}@keyframes fmNYIntro{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}}
+</style>
+<script id="fmNewYear2027">
+function fmNewYearWindow2027(date){try{var parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Beirut',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date),get=function(k){return parts.find(function(p){return p.type===k;}).value;},d=get('year')+'-'+get('month')+'-'+get('day');return d>='2027-01-01'&&d<'2027-01-06';}catch(e){return false;}}
+(function(){function refresh(){var active=fmNewYearWindow2027(new Date());document.querySelectorAll('#login h1,#app h1').forEach(function(brand){var old=brand.querySelector('.fmNewYearGreeting');if(active&&!old){var marker=document.createElement('span');marker.className='fmNewYearGreeting';marker.textContent='Happy New Year 2027';brand.appendChild(marker);}else if(!active&&old){old.remove();}});}refresh();setInterval(refresh,30000);})();
+</script>
+</body></html>
